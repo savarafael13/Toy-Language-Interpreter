@@ -5,21 +5,22 @@ import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.type.IType;
 
+import java.util.Optional;
+
 public record VarDeclStmt(String name, IType type) implements IStmt {
+
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
-        // S3 error: variable already declared.
-        if (symTable.isDefined(name))
+        if (symTable.isDefined(name)) {
             throw new StatementException("variable " + name + " is already declared");
-        // S3: SymTable gets Id -> default(Type), i.e. int -> 0, bool -> false.
-        // This is the ONLY caller of IType.defaultValue() in the whole program.
+        }
         symTable.put(name, type.defaultValue());
-        return state;
+        return Optional.empty();
     }
 
     @Override
     public String toString() {
-        return type + " " + name;      // "int v" - needs IntType.toString() == "int"
+        return type + " " + name;
     }
 }

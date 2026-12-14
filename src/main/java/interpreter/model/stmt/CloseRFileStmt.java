@@ -7,12 +7,12 @@ import interpreter.model.exp.IExp;
 import interpreter.model.value.StringValue;
 
 import java.io.IOException;
+import java.util.Optional;
 
 public record CloseRFileStmt(IExp exp) implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state) throws MyException {
-        // A4 (§2.3): pass state.getHeap() into exp.eval(...)
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         if (!(exp.eval(state.getSymTable(), state.getHeap()) instanceof StringValue fileName))
             throw new StatementException("closeRFile: " + exp + " is not a string");
 
@@ -27,7 +27,7 @@ public record CloseRFileStmt(IExp exp) implements IStmt {
             throw new StatementException("closeRFile: error closing " + fileName + ": " + e.getMessage());
         }
 
-        return state;
+        return Optional.empty();
     }
 
     @Override

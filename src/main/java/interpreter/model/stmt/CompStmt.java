@@ -1,16 +1,22 @@
 package interpreter.model.stmt;
+
+import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
-public record CompStmt(IStmt first , IStmt second) implements IStmt {
+
+import java.util.Optional;
+
+public record CompStmt(IStmt first, IStmt snd) implements IStmt {
+
     @Override
-    public PrgState execute (PrgState state){
-        //s1 push second first then first -lifo
-        state.getExeStack().push(second);
-        state.getExeStack().push(first);
-        return state;
-    }
-    @Override
-    public String toString(){
-        return "(" + first + ";" + second + ")";
+    public Optional<PrgState> execute(PrgState state) throws MyException {
+        var stk = state.getExeStack();
+        stk.push(snd);
+        stk.push(first);
+        return Optional.empty();
     }
 
+    @Override
+    public String toString() {
+        return "(" + first + ";" + snd + ")";
+    }
 }

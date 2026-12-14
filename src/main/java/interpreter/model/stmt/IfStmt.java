@@ -6,16 +6,17 @@ import interpreter.model.PrgState;
 import interpreter.model.exp.IExp;
 import interpreter.model.value.BoolValue;
 
+import java.util.Optional;
+
 public record IfStmt(IExp exp, IStmt thenS, IStmt elseS) implements IStmt {
 
     @Override
-    public PrgState execute(PrgState state) throws MyException {
-        // A4 (§2.3): pass state.getHeap() into exp.eval(...)
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         if (!(exp.eval(state.getSymTable(), state.getHeap()) instanceof BoolValue(boolean cond))) {
             throw new StatementException("conditional expr is not a boolean");
         }
         state.getExeStack().push(cond ? thenS : elseS);
-        return state;
+        return Optional.empty();
     }
 
     @Override
