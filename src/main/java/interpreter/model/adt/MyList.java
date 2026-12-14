@@ -1,38 +1,34 @@
 package interpreter.model.adt;
 
-import interpreter.exceptions.ADTException;
 import java.util.ArrayList;
 import java.util.List;
 
+// A5 (§2.5): thread-safe shared output list
 public class MyList<T> implements IList<T> {
     private final List<T> list = new ArrayList<>();
 
     @Override
-    public void add(T v) {
-        list.add(v);
+    public synchronized void add(T value) {
+        list.add(value);
     }
 
     @Override
-    public T get(int index) throws ADTException {
-        if (index < 0 || index >= list.size()) {
-            throw new ADTException("index " + index + " out of bounds");
-        }
-        return list.get(index);
-    }
-
-    @Override
-    public int size() {
-        return list.size();
-    }
-
-    // A3 (§2.3): returns an unmodifiable snapshot in insertion order
-    @Override
-    public List<T> toList() {
+    public synchronized List<T> toList() {
         return List.copyOf(list);
     }
 
     @Override
-    public String toString() {
+    public synchronized int size() {
+        return list.size();
+    }
+
+    @Override
+    public synchronized boolean isEmpty() {
+        return list.isEmpty();
+    }
+
+    @Override
+    public synchronized String toString() {
         return list.toString();
     }
 }

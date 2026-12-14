@@ -1,63 +1,68 @@
 package interpreter.model.adt;
 
 import interpreter.exceptions.ADTException;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+// A5 (§2.4, §2.5): thread-safe dictionary with shallow copy()
 public class MyDictionary<K, V> implements IDictionary<K, V> {
-    // LinkedHashMap is used so that toString() keeps insertion order
-    private final Map<K, V> map = new LinkedHashMap<>();
+    private final Map<K, V> map = new HashMap<>();
 
     @Override
-    public boolean isDefined(K key) {
+    public synchronized boolean isDefined(K key) {
         return map.containsKey(key);
     }
 
     @Override
-    public V lookup(K key) throws ADTException {
+    public synchronized V lookup(K key) throws ADTException {
         if (!map.containsKey(key)) {
-            throw new ADTException("key " + key + " is not in the dict");
+            throw new ADTException("Key '" + key + "' is not defined");
         }
         return map.get(key);
     }
 
     @Override
-    public void put(K key, V value) {
+    public synchronized void put(K key, V value) {
         map.put(key, value);
     }
 
     @Override
-    public void update(K key, V value) throws ADTException {
+    public synchronized void update(K key, V value) throws ADTException {
         if (!map.containsKey(key)) {
-            throw new ADTException("key " + key + " is not in the dict");
+            throw new ADTException("Key '" + key + "' is not defined");
         }
         map.put(key, value);
     }
 
-    // A3 (§2.3, §2.8): deletes key from the dictionary or throws ADTException if absent
     @Override
-    public void remove(K key) throws ADTException {
+    public synchronized void remove(K key) throws ADTException {
         if (!map.containsKey(key)) {
-            throw new ADTException("key " + key + " is not in the dict");
+            throw new ADTException("Key '" + key + "' is not defined");
         }
         map.remove(key);
     }
 
-    // A3 (§2.3): returns an unmodifiable copy so callers (like logging) cannot mutate state
     @Override
-    public Map<K, V> toMap() {
+    public synchronized Set<K> keys() {
+        return Set.copyOf(map.keySet());
+    }
+
+    @Override
+    public synchronized Map<K, V> toMap() {
         return Map.copyOf(map);
     }
 
     @Override
-    public String toString() {
-        StringBuilder sb = new StringBuilder("{");
-        for (Map.Entry<K, V> e : map.entrySet()) {
-            if (sb.length() > 1) {
-                sb.append(", ");
-            }
-            sb.append(e.getKey()).append(" -> ").append(e.getValue());
-        }
-        return sb.append("}").toString();
+    public synchronized IDictionary<K, V> copy() {
+        MyDictionary<K, V> cloned = new MyDictionary<>();
+        cloned.map.putAll(this.map);
+        return cloned;
+    }
+
+    @Override
+    public synchronized String toString() {
+        return map.toString();
     }
 }
