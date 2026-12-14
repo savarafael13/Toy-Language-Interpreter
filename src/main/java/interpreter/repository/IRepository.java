@@ -1,12 +1,15 @@
 package interpreter.repository;
 
-import interpreter.exceptions.MyException; // A3 (§2.6): needed by logPrgStateExec()
+import interpreter.exceptions.MyException;
 import interpreter.model.PrgState;
 
+import java.util.List;
+
+// A5 (§2.1): repository holds a list of PrgStates and logs a specific state
 public interface IRepository {
+    List<PrgState> getPrgList();
 
-    PrgState getCrtPrg();
+    void setPrgList(List<PrgState> prgList);
 
-    // A3 (§2.6): appends the current program state snapshot to the log file
-    void logPrgStateExec() throws MyException;
+    void logPrgStateExec(PrgState state) throws MyException;
 }
