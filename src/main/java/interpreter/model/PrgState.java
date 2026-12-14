@@ -1,11 +1,13 @@
 package interpreter.model;
 
+import interpreter.exceptions.MyException;
+import interpreter.exceptions.StatementException;
 import interpreter.model.adt.IDictionary;
-import interpreter.model.adt.IHeap;    // A4 (§2.2): fifth runtime structure
+import interpreter.model.adt.IHeap;
 import interpreter.model.adt.IList;
 import interpreter.model.adt.IStack;
 import interpreter.model.adt.MyDictionary;
-import interpreter.model.adt.MyHeap;   // A4 (§2.2): used by PrgState.of(...)
+import interpreter.model.adt.MyHeap;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
 import interpreter.model.stmt.IStmt;
@@ -13,32 +15,43 @@ import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 
 import java.io.BufferedReader;
-import java.util.TreeMap;              // A4 (§2.2): sorts heap addresses in log output
+import java.util.Optional;
+import java.util.TreeMap;
 
+// A5 (§2.2): PrgState represents a thread with a unique id, isNotCompleted(), and oneStep()
 public class PrgState {
+    private static int nextId = 1;
 
-    private IStack<IStmt> exeStack;
-    private IDictionary<String, IValue> symTable;
-    private IList<IValue> out;
-    private IDictionary<StringValue, BufferedReader> fileTable;
-    // A4 (§1.2, §2.2): fifth runtime structure holding dynamically allocated values
-    private IHeap heap;
+    private static synchronized int newId() {
+        return nextId++;
+    }
+
+    private final int id;
+    private final IStack<IStmt> exeStack;
+    private final IDictionary<String, IValue> symTable;
+    private final IList<IValue> out;
+    private final IDictionary<StringValue, BufferedReader> fileTable;
+    private final IHeap heap;
     private final IStmt originalProgram;
 
-    // A4 (§2.2): updated constructor accepting the Heap alongside the A3 structures
-    public PrgState(IStack<IStmt> exeStack, IDictionary<String, IValue> symTable,
-                    IList<IValue> out, IDictionary<StringValue, BufferedReader> fileTable,
-                    IHeap heap, IStmt program) {
+    public PrgState(IStack<IStmt> exeStack,
+                    IDictionary<String, IValue> symTable,
+                    IList<IValue> out,
+                    IDictionary<StringValue, BufferedReader> fileTable,
+                    IHeap heap,
+                    IStmt program) {
+        this.id = newId();
         this.exeStack = exeStack;
         this.symTable = symTable;
         this.out = out;
         this.fileTable = fileTable;
         this.heap = heap;
         this.originalProgram = program;
-        exeStack.push(program);
+        if (program != null) {
+            this.exeStack.push(program);
+        }
     }
 
-    // A4 (§2.2): factory creates a fresh MyHeap automatically so existing callers stay unchanged
     public static PrgState of(IStmt program) {
         return new PrgState(
                 new MyStack<>(),
@@ -50,7 +63,21 @@ public class PrgState {
         );
     }
 
-    // getters
+    public int getId() {
+        return id;
+    }
+
+    public boolean isNotCompleted() {
+        return !exeStack.isEmpty();
+    }
+
+    public Optional<PrgState> oneStep() throws MyException {
+        if (exeStack.isEmpty()) {
+            throw new StatementException("program state stack is empty");
+        }
+        IStmt crtStmt = exeStack.pop();
+        return crtStmt.execute(this);
+    }
 
     public IStack<IStmt> getExeStack() {
         return exeStack;
@@ -68,7 +95,6 @@ public class PrgState {
         return fileTable;
     }
 
-    // A4 (§2.2): getter for Heap used by expressions, heap statements, GC, and logging
     public IHeap getHeap() {
         return heap;
     }
@@ -77,54 +103,39 @@ public class PrgState {
         return originalProgram;
     }
 
-    // setters
-
-    public void setExeStack(IStack<IStmt> exeStack) {
-        this.exeStack = exeStack;
-    }
-
-    public void setSymTable(IDictionary<String, IValue> symTable) {
-        this.symTable = symTable;
-    }
-
-    public void setOut(IList<IValue> out) {
-        this.out = out;
-    }
-
-    public void setFileTable(IDictionary<StringValue, BufferedReader> fileTable) {
-        this.fileTable = fileTable;
-    }
-
-    // A4 (§2.2): setter for Heap
-    public void setHeap(IHeap heap) {
-        this.heap = heap;
+    @Override
+    public String toString() {
+        return "Id: " + id + "\n"
+                + "ExeStack: " + exeStack + "\n"
+                + "SymTable: " + symTable + "\n"
+                + "Out: " + out + "\n"
+                + "FileTable: " + fileTable.keys() + "\n"
+                + "Heap: " + new TreeMap<>(heap.getContent());
     }
 
     public String toLogString() {
-        var sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Id: ").append(id).append("\n");
         sb.append("ExeStack:\n");
-        exeStack.toList().forEach(s -> sb.append(s).append('\n'));
+        for (IStmt s : exeStack.toList()) {
+            sb.append(s).append("\n");
+        }
         sb.append("SymTable:\n");
-        symTable.toMap().forEach((k, v) ->
-                sb.append(k).append(" --> ").append(v).append('\n'));
+        for (var entry : symTable.toMap().entrySet()) {
+            sb.append(entry.getKey()).append(" --> ").append(entry.getValue()).append("\n");
+        }
         sb.append("Out:\n");
-        out.toList().forEach(v -> sb.append(v).append('\n'));
+        for (IValue v : out.toList()) {
+            sb.append(v).append("\n");
+        }
         sb.append("FileTable:\n");
-        fileTable.toMap().keySet().forEach(f -> sb.append(f.val()).append('\n'));
-        // A4 (§2.2): fifth log section, sorted by address via TreeMap for deterministic logs
+        for (StringValue f : fileTable.keys()) {
+            sb.append(f).append("\n");
+        }
         sb.append("Heap:\n");
-        new TreeMap<>(heap.getContent()).forEach((addr, val) ->
-                sb.append(addr).append(" --> ").append(val).append('\n'));
+        for (var entry : new TreeMap<>(heap.getContent()).entrySet()) {
+            sb.append(entry.getKey()).append(" --> ").append(entry.getValue()).append("\n");
+        }
         return sb.toString();
-    }
-
-    @Override
-    public String toString() {
-        return "ExeStack: " + exeStack + "\n"
-                + "SymTable: " + symTable + "\n"
-                + "Out: " + out + "\n"
-                + "FileTable: " + fileTable + "\n"
-                // A4 (§1.2): include Heap in console step display
-                + "Heap: " + heap;
     }
 }

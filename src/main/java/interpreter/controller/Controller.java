@@ -1,10 +1,7 @@
 package interpreter.controller;
 
 import interpreter.exceptions.MyException;
-import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
-import interpreter.model.adt.IStack;
-import interpreter.model.stmt.IStmt;
 import interpreter.repository.IRepository;
 
 public class Controller {
@@ -17,15 +14,10 @@ public class Controller {
     }
 
     public PrgState oneStep(PrgState state) throws MyException {
-        IStack<IStmt> stk = state.getExeStack();
-        if (stk.isEmpty()) {
-            throw new StatementException("prgstate stack is empty");
-        }
-        IStmt crtStmt = stk.pop();
-        return crtStmt.execute(state);
+        state.oneStep();
+        return state;
     }
 
-    // A4 (§2.6): runs safeGarbageCollector after each step and logs state before and after collection
     public void allStep() throws MyException {
         PrgState prg = repo.getCrtPrg();
         while (!prg.getExeStack().isEmpty()) {
