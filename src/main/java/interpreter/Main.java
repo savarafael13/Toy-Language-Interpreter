@@ -14,7 +14,7 @@ import java.util.List;
 public class Main {
 
     public static void main(String[] args) {
-        // A4 (§2.7): register EX1-EX10 in the Command menu mapped to log1.txt-log10.txt
+        // A5 (§2.8): register EX1-EX11 in the Command menu mapped to log1.txt-log11.txt
         List<IStmt> programs = List.of(
                 Examples.EX1,
                 Examples.EX2,
@@ -25,7 +25,8 @@ public class Main {
                 Examples.EX7,
                 Examples.EX8,
                 Examples.EX9,
-                Examples.EX10
+                Examples.EX10,
+                Examples.EX11
         );
 
         TextMenu menu = new TextMenu();

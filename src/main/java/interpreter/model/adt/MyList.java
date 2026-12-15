@@ -1,5 +1,7 @@
 package interpreter.model.adt;
 
+import interpreter.exceptions.ADTException;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,6 +12,14 @@ public class MyList<T> implements IList<T> {
     @Override
     public synchronized void add(T value) {
         list.add(value);
+    }
+
+    @Override
+    public synchronized T get(int index) throws ADTException {
+        if (index < 0 || index >= list.size()) {
+            throw new ADTException("Index " + index + " out of bounds for list of size " + list.size());
+        }
+        return list.get(index);
     }
 
     @Override

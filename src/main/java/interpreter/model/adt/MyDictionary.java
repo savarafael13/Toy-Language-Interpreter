@@ -2,13 +2,13 @@ package interpreter.model.adt;
 
 import interpreter.exceptions.ADTException;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 // A5 (§2.4, §2.5): thread-safe dictionary with shallow copy()
 public class MyDictionary<K, V> implements IDictionary<K, V> {
-    private final Map<K, V> map = new HashMap<>();
+    private final Map<K, V> map = new LinkedHashMap<>();
 
     @Override
     public synchronized boolean isDefined(K key) {
@@ -63,6 +63,13 @@ public class MyDictionary<K, V> implements IDictionary<K, V> {
 
     @Override
     public synchronized String toString() {
-        return map.toString();
+        StringBuilder sb = new StringBuilder("{");
+        for (Map.Entry<K, V> e : map.entrySet()) {
+            if (sb.length() > 1) {
+                sb.append(", ");
+            }
+            sb.append(e.getKey()).append(" -> ").append(e.getValue());
+        }
+        return sb.append("}").toString();
     }
 }

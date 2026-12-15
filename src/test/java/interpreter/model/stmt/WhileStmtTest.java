@@ -29,7 +29,7 @@ class WhileStmtTest {
     @TempDir
     Path dir;
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws MyException, InterruptedException {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("while_log.txt").toString());
         new Controller(repo, false).allStep();
@@ -37,7 +37,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void loopRunsZeroTimesWhenConditionIsInitiallyFalse() throws MyException {
+    void loopRunsZeroTimesWhenConditionIsInitiallyFalse() throws MyException, InterruptedException {
         // int v; v = 0; (while (v > 0) v = v - 1); print(v) -> prints 0
         IStmt program = new CompStmt(new VarDeclStmt("v", new IntType()),
                 new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(0))),
@@ -52,7 +52,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void loopRunsOnceWhenConditionBecomesFalseAfterFirstBody() throws MyException {
+    void loopRunsOnceWhenConditionBecomesFalseAfterFirstBody() throws MyException, InterruptedException {
         // int v; v = 1; (while (v > 0) (print(v); v = v - 1)); print(v) -> prints 1, 0
         IStmt program = new CompStmt(new VarDeclStmt("v", new IntType()),
                 new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(1))),
@@ -68,7 +68,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void loopRunsMultipleTimes() throws MyException {
+    void loopRunsMultipleTimes() throws MyException, InterruptedException {
         // int v; v = 3; (while (v > 0) (print(v); v = v - 1)); print(v) -> prints 3, 2, 1, 0
         IStmt program = new CompStmt(new VarDeclStmt("v", new IntType()),
                 new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(3))),

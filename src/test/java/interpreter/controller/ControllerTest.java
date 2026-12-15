@@ -27,7 +27,7 @@ class ControllerTest {
     @TempDir
     Path dir;
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws MyException, InterruptedException {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();
@@ -35,12 +35,12 @@ class ControllerTest {
     }
 
     @Test
-    void example1PrintsTwo() throws MyException {
+    void example1PrintsTwo() throws MyException, InterruptedException {
         assertEquals(new IntValue(2), run(Examples.EX1).getOut().get(0));
     }
 
     @Test
-    void example2PrintsEighteen() throws MyException {
+    void example2PrintsEighteen() throws MyException, InterruptedException {
         PrgState state = run(Examples.EX2);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -48,17 +48,17 @@ class ControllerTest {
     }
 
     @Test
-    void example3PrintsTwo() throws MyException {
+    void example3PrintsTwo() throws MyException, InterruptedException {
         assertEquals(new IntValue(2), run(Examples.EX3).getOut().get(0));
     }
 
     @Test
-    void allStepEmptiesTheExeStack() throws MyException {
+    void allStepEmptiesTheExeStack() throws MyException, InterruptedException {
         assertTrue(run(Examples.EX1).getExeStack().isEmpty());
     }
 
     @Test
-    void allStepLeavesDeclaredVariablesInTheSymTable() throws MyException {
+    void allStepLeavesDeclaredVariablesInTheSymTable() throws MyException, InterruptedException {
         PrgState state = run(Examples.EX2);
         assertEquals(new IntValue(18), state.getSymTable().lookup("b"));
     }
@@ -68,9 +68,10 @@ class ControllerTest {
         PrgState state = PrgState.of(new NopStmt());
         var repo = new Repository(state, dir.resolve("empty_log.txt").toString());
         Controller controller = new Controller(repo, false);
-        controller.oneStep(state);
+        state.oneStep();
         assertTrue(state.getExeStack().isEmpty());
-        var ex = assertThrows(StatementException.class, () -> controller.oneStep(state));
+        var ex = assertThrows(StatementException.class, state::oneStep);
+
         assertTrue(ex.getMessage().toLowerCase().contains("empty"));
     }
 
@@ -115,7 +116,7 @@ class ControllerTest {
     }
 
     @Test
-    void example5PrintsFive() throws MyException {
+    void example5PrintsFive() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX5);
         assertEquals(1, s.getOut().size());
         assertEquals(new IntValue(5), s.getOut().get(0));
@@ -123,7 +124,7 @@ class ControllerTest {
 
     // A4 (§1.4, §3.1): EX6 allocates v and a and prints both RefValues
     @Test
-    void example6AllocatesAndPrintsReferences() throws MyException {
+    void example6AllocatesAndPrintsReferences() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX6);
         assertEquals(
                 Map.of(1, new IntValue(20), 2, new RefValue(1, new IntType())),
@@ -137,14 +138,14 @@ class ControllerTest {
 
     // A4 (§1.4, §3.1): EX7 dereferences single and double references
     @Test
-    void example7ReadsSingleAndDoubleHeapReferences() throws MyException {
+    void example7ReadsSingleAndDoubleHeapReferences() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX7);
         assertEquals(List.of(new IntValue(20), new IntValue(25)), s.getOut().toList());
     }
 
     // A4 (§1.4, §3.1): EX8 mutates heap cell 1 from 20 to 30
     @Test
-    void example8UpdatesHeapAndPrintsBeforeAndAfter() throws MyException {
+    void example8UpdatesHeapAndPrintsBeforeAndAfter() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX8);
         assertEquals(Map.of(1, new IntValue(30)), s.getHeap().getContent());
         assertEquals(List.of(new IntValue(20), new IntValue(35)), s.getOut().toList());
@@ -152,7 +153,7 @@ class ControllerTest {
 
     // A4 (§1.4, §2.6, §3.1): EX9 preserves address 1 via a -> 2 -> 1 and prints 20
     @Test
-    void example9PreservesIndirectlyReachableAddressAndPrintsTwenty() throws MyException {
+    void example9PreservesIndirectlyReachableAddressAndPrintsTwenty() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX9);
         assertEquals(List.of(new IntValue(20)), s.getOut().toList());
         assertEquals(
@@ -163,7 +164,7 @@ class ControllerTest {
     // a
     // A4 (§1.4, §3.1): EX10 counts down from 4 to 0
     @Test
-    void example10CountsDownFromFourToZero() throws MyException {
+    void example10CountsDownFromFourToZero() throws MyException, InterruptedException {
         PrgState s = run(Examples.EX10);
         assertEquals(
                 List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
